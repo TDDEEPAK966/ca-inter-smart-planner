@@ -1,0 +1,4 @@
+# If you already have a netlify.toml, just merge the [functions] block into it.
+[functions]
+  node_bundler = "esbuild"
+  external_node_modules = ["firebase-admin"]
