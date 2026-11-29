@@ -8,11 +8,23 @@ const DEFAULT_DB_URL = 'https://inter-planner-default-rtdb.asia-southeast1.fireb
 const ROOT = 'ca_inter_planner_reminder_users';
 const DATA = uid => `users/${uid}/ca_inter_planner_data`;
 
+// Accepts the key however it was pasted (real line breaks, literal \n, spaces instead of line breaks, surrounding quotes)
+// and rebuilds a clean PEM so the key always parses.
+export function normalizePrivateKey(raw) {
+  let k = String(raw || '').trim();
+  if ((k.startsWith('"') && k.endsWith('"')) || (k.startsWith("'") && k.endsWith("'"))) k = k.slice(1, -1);
+  k = k.replace(/\\n/g, '\n').replace(/\r/g, '');
+  const m = k.match(/-----BEGIN ([A-Z ]*PRIVATE KEY)-----([\s\S]*?)-----END \1-----/);
+  if (!m) throw new Error('FIREBASE_PRIVATE_KEY is missing or does not contain the -----BEGIN PRIVATE KEY----- / -----END PRIVATE KEY----- lines.');
+  const body = m[2].replace(/[^A-Za-z0-9+/=]/g, '');
+  return `-----BEGIN ${m[1]}-----\n${(body.match(/.{1,64}/g) || []).join('\n')}\n-----END ${m[1]}-----\n`;
+}
+
 function credentialConfig() {
   let projectId, clientEmail, privateKey;
   const raw = process.env.FIREBASE_SERVICE_ACCOUNT_JSON;
   if (raw) { const j = JSON.parse(raw); projectId = j.project_id; clientEmail = j.client_email; privateKey = j.private_key; }
-  else { projectId = process.env.FIREBASE_PROJECT_ID || EXPECTED_PROJECT; clientEmail = process.env.FIREBASE_CLIENT_EMAIL; privateKey = (process.env.FIREBASE_PRIVATE_KEY || '').replace(/\\n/g, '\n'); }
+  else { projectId = process.env.FIREBASE_PROJECT_ID || EXPECTED_PROJECT; clientEmail = (process.env.FIREBASE_CLIENT_EMAIL || '').trim().replace(/^["']|["']$/g, ''); privateKey = normalizePrivateKey(process.env.FIREBASE_PRIVATE_KEY); }
   if (!clientEmail || !privateKey) throw new Error('Missing FIREBASE_CLIENT_EMAIL / FIREBASE_PRIVATE_KEY environment variables.');
   if (projectId !== EXPECTED_PROJECT) throw new Error(`Service account must belong to Firebase project ${EXPECTED_PROJECT}.`);
   return { projectId, clientEmail, privateKey };

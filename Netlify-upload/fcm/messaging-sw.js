@@ -13,25 +13,38 @@ firebase.initializeApp({
 });
 
 const messaging = firebase.messaging();
+const ICON = new URL('../icon-192.png', self.location.href).href;
+
+// Runs when a push arrives while the planner is closed or in the background.
 messaging.onBackgroundMessage(payload => {
   const data = payload.data || {};
-  const notification = {
+  const type = data.type || 'lecture';
+  return self.registration.showNotification(data.title || 'CA Inter planner', {
     body: data.body || 'A planner slot is starting now.',
     tag: data.eventId || undefined,
-    data: {url: data.url || '../'}
-  };
-  self.registration.showNotification(data.title || 'CA Inter planner', notification);
+    renotify: !!data.eventId,
+    icon: ICON,
+    badge: ICON,
+    requireInteraction: true,
+    vibrate: [200, 100, 200],
+    data: { url: data.url || self.location.origin + '/', type },
+    actions: [{ action: 'open', title: type === 'backlog' ? 'Open backlog' : 'Open planner' }]
+  });
 });
 
 self.addEventListener('notificationclick', event => {
   event.notification.close();
-  const rawUrl = event.notification.data && event.notification.data.url;
-  let target = new URL('../', self.location.origin);
-  try {
-    const candidate = new URL(rawUrl || '../', self.location.origin);
-    if (candidate.origin === self.location.origin) target = candidate;
-  } catch (error) {
-    console.warn('Invalid notification destination:', error);
-  }
-  event.waitUntil(self.clients.openWindow(target.href));
+  const info = event.notification.data || {};
+  let target = new URL('/', self.location.origin);
+  try { const c = new URL(info.url || '/', self.location.origin); if (c.origin === self.location.origin) target = c; } catch (e) {}
+  event.waitUntil((async () => {
+    const wins = await clients.matchAll({ type: 'window', includeUncontrolled: true });
+    const open = wins.find(w => new URL(w.url).origin === self.location.origin);
+    if (open) {
+      await open.focus();
+      if (info.type === 'backlog') open.postMessage({ type: 'open-tab', tab: 'backlog' });
+      return;
+    }
+    await clients.openWindow(target.href);
+  })());
 });
