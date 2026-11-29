@@ -1,0 +1,12 @@
+{
+  "name": "ca-inter-smart-planner",
+  "private": true,
+  "version": "1.0.0",
+  "description": "CA Inter Smart Planner (static site + Netlify reminder functions)",
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "firebase-admin": "^13.0.0"
+  }
+}
