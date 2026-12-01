@@ -28,8 +28,8 @@
 <div class="stats"><div class="stat"><b id="total">627</b><span>source lectures</span></div><div class="stat"><b id="done">0</b><span>completed</span></div><div class="stat"><b id="pct">0%</b><span>overall progress</span></div><div class="stat"><b id="todayCount">0</b><span>today's lectures</span></div><div class="stat"><b id="streak">0</b><span>completion streak</span></div></div></header>
 <div class="toolbar"><div class="actions"><button class="btn primary" id="themeBtn">🌙 Dark</button><button class="btn" onclick="window.print()">🖨 Print / PDF</button><button class="btn" onclick="exportBackup()">⬇ Backup</button><button class="btn" id="reminderSettingsBtn" type="button" onclick="openReminderSettings()">⚙ Reminder settings</button><label class="btn" for="restoreFile">⬆ Restore</label><input id="restoreFile" type="file" accept="application/json" class="hidden"><button class="btn danger" onclick="resetAll()">↺ Reset progress</button><div class="auth-area" id="authArea"><span class="sync-status" id="syncStatus" role="status">Local-only mode</span><span class="auth-user hidden" id="authUser"></span><button class="btn google-signin" id="googleSignInBtn" type="button">Sign in with Google</button><button class="btn hidden" id="logoutBtn" type="button">Log out</button></div></div></div>
 <nav class="tabs"><button class="tab tab-backlog" data-tab="backlog">🔴 Backlog <span class="badge late" id="backlogCount" style="display:none">0</span></button><button class="tab active" data-tab="day">📅 Day Planner</button><button class="tab" data-tab="calendar">🗓 Calendar</button><button class="tab" data-tab="all">📚 All Lectures</button><button class="tab" data-tab="subjects">📊 Subjects</button><button class="tab" data-tab="notes">📝 Notes</button></nav>
-<section id="backlogView" class="hidden"><div class="panel"><div class="bl-head"><div><h2 style="margin:0">🔴 Backlog</h2><div class="bl-sum" id="blSummary"></div></div><div class="filters" style="margin:0"><select id="blSubject"></select><select id="blSort"><option value="old">Oldest first</option><option value="new">Newest first</option><option value="subject">By subject</option></select></div></div><div class="tableWrap"><table class="schedule"><thead><tr><th>Pending</th><th>Date</th><th>Subject</th><th>Lecture</th><th>Chapter / Topic</th><th>Done</th><th>Edit</th></tr></thead><tbody id="blBody"></tbody></table></div><div id="blEmpty" class="bl-empty hidden">🎉 No backlog — every lecture before today is complete.</div></div></section>
-<section id="dayView"><div class="panel"><div class="filters"><input id="datePick" type="date"><select id="groupMode"><option value="auto">Automatic group</option><option value="g1">Group 1</option><option value="g2">Group 2</option><option value="combined">Both groups</option></select><button class="btn" onclick="jumpToday()">Today</button></div><div class="day-head"><div><h2 id="dayTitle"></h2><div id="dayMeta" class="source-note"></div></div><div id="dayBadge"></div></div><div id="daySlots"></div><div class="source-note">The daily slots are mapped by the actual start dates in the supplied PDFs: Cost & Management Accounting begins in November 2026; GST begins 16 March 2027; Audit and FM/SM begin 18 March 2027. Multiple source lectures on the same date remain together in their subject slot.</div></div></section>
+<section id="backlogView" class="hidden"><div class="panel"><div class="bl-head"><div><h2 style="margin:0">🔴 Backlog</h2><div class="bl-sum" id="blSummary"></div></div><div class="filters" style="margin:0"><button type="button" class="btn primary" id="blAddLecture" title="Add an existing lecture to Backlog">＋ Add lecture</button><select id="blSubject"></select><select id="blSort"><option value="old">Oldest first</option><option value="new">Newest first</option><option value="subject">By subject</option></select></div></div><div class="tableWrap"><table class="schedule"><thead><tr><th>Pending</th><th>Date</th><th>Subject</th><th>Lecture</th><th>Chapter / Topic</th><th>Done</th><th>Edit</th></tr></thead><tbody id="blBody"></tbody></table></div><div id="blEmpty" class="bl-empty hidden">🎉 No backlog — every lecture before today is complete.</div></div></section>
+<section id="dayView"><div class="panel"><div class="filters"><input id="datePick" type="date"><select id="groupMode"><option value="auto">Automatic group</option><option value="g1">Group 1</option><option value="g2">Group 2</option><option value="combined">Both groups</option></select><button class="btn" onclick="jumpToday()">Today</button></div><div class="day-head"><div><h2 id="dayTitle"></h2><div id="dayMeta" class="source-note"></div></div><div id="dayBadge"></div></div><div id="daySlots"></div><div class="source-note">The daily slots are mapped by the actual start dates in the supplied PDFs: Cost & Management Accounting begins in November 2026; GST begins 16 March 2027; Audit and FM/SM begin 18 March 2027. Each lecture has its own row, even when multiple lectures share a subject and date.</div></div></section>
 <section id="calendarView" class="hidden"><div class="panel"><div class="filters"><input id="monthPick" type="month"><select id="calMode"><option value="auto">Automatic group</option><option value="g1">Group 1</option><option value="g2">Group 2</option><option value="all">All source lectures</option></select></div><div id="calendar" class="calendar"></div></div></section>
 <section id="allView" class="hidden"><div class="panel"><div class="filters"><input id="search" placeholder="Search subject or chapter"><select id="allMode"><option value="all">All groups</option><option value="G1">Group 1</option><option value="G2">Group 2</option></select><select id="completion"><option value="all">All</option><option value="pending">Pending</option><option value="done">Completed</option></select></div><div class="tableWrap"><table class="schedule"><thead><tr><th>Date</th><th>Group</th><th>Subject</th><th>Lecture</th><th>Chapter / Topic</th><th>Done</th><th>Edit</th></tr></thead><tbody id="allBody"></tbody></table></div></div></section>
 <section id="subjectsView" class="hidden"><div class="panel"><div id="subjectGrid" class="subjectGrid"></div></div></section>
@@ -53,7 +53,7 @@ const SLOTS_GST_BRIDGE=[['08:00','10:15','Advanced Accounting'],['10:30','12:45'
 const SLOTS_POST_G2=[['08:00','10:15','Auditing & Ethics'],['10:30','12:45','Taxation - GST'],['13:45','16:00','Financial Management & Strategic Management']];
 function slotsForDate(date,mode='auto'){if(mode==='g1')return [['08:00','10:15','Advanced Accounting'],['10:30','12:45','Corporate & Other Laws'],['13:45','16:00','Taxation - Income Tax'],['16:15','18:00','Taxation - GST']];if(mode==='g2')return [['08:00','10:15','Auditing & Ethics'],['10:30','12:45','Cost & Management Accounting'],['13:45','16:00','Financial Management & Strategic Management']];if(date<GSTSTART)return SLOTS_PRE_GST;if(date<G2START)return SLOTS_GST_BRIDGE;return SLOTS_POST_G2}
 const KEY='ca_inter_sep2027_planner_v3';
-let state=JSON.parse(localStorage.getItem(KEY)||'null')||{done:{},edits:{},reminderPrefs:{},notes:'',theme:'light',selectedDate:new Date().toISOString().slice(0,10)};
+let state=JSON.parse(localStorage.getItem(KEY)||'null')||{done:{},edits:{},reminderPrefs:{},manualBacklog:{},notes:'',theme:'light',selectedDate:new Date().toISOString().slice(0,10)};
 let editingId=null;
 function save(){localStorage.setItem(KEY,JSON.stringify(state));}
 function toast(t){const e=document.getElementById('toast');e.textContent=t;e.classList.add('show');setTimeout(()=>e.classList.remove('show'),1500)}
@@ -78,7 +78,7 @@ function formatLectureDate(date){return new Date(date+'T00:00:00Z').toLocaleDate
 function saveEdit(){if(editingId==null)return;const x=LECTURES.find(a=>a.id===editingId);if(!x)return;const id=key(editingId),date=document.getElementById('eDate').value||x.date,subject=document.getElementById('eSubject').value,time=document.getElementById('eTime').value.trim(),apply=document.getElementById('eTimeApply').value;let targets=[{...val(x),id:x.id,date,subject}];if(apply==='next7'||apply==='next30'){const endDate=new Date(date+'T00:00:00Z');endDate.setUTCDate(endDate.getUTCDate()+(apply==='next7'?6:29));const lastDate=endDate.toISOString().slice(0,10);targets=LECTURES.map(source=>({...val(source),id:source.id,...(source.id===editingId?{date,subject}:{})})).filter(item=>item.subject===subject&&item.date>=date&&item.date<=lastDate);const range=`${formatLectureDate(date)} and ${formatLectureDate(lastDate)}`;if(!confirm(`Apply the new time (${time}) to ${targets.length} ${subject} lecture${targets.length===1?'':'s'} scheduled between ${range}?`))return}state.edits[id]={...(state.edits[id]||{}),date,lecture:Number(document.getElementById('eLecture').value)||x.lecture,subject,chapter:document.getElementById('eChapter').value.trim()||x.chapter,time};if(apply==='next7'||apply==='next30'){targets.forEach(item=>{if(item.id===x.id)return;const targetKey=key(item.id);state.edits[targetKey]={...(state.edits[targetKey]||{}),time}})}if(apply==='only'){state.reminderPrefs=state.reminderPrefs||{};state.reminderPrefs[slotReminderKey(date,subject)]=document.getElementById('eReminder').checked}save();closeEdit();renderAll();toast('Lecture updated and saved')}
 function restoreEdit(){if(editingId==null)return;delete state.edits[key(editingId)];save();closeEdit();renderAll();toast('Original lecture restored')}
 function closeEdit(){document.getElementById('editModal').classList.remove('show');editingId=null}
-function resetAll(){if(!confirm('Reset all completion marks, edits and notes?'))return;state={done:{},edits:{},notes:'',theme:'light',selectedDate:new Date().toISOString().slice(0,10)};save();renderAll();toast('Planner reset')}
+function resetAll(){if(!confirm('Reset all completion marks, edits and notes?'))return;state={done:{},edits:{},manualBacklog:{},notes:'',theme:'light',selectedDate:new Date().toISOString().slice(0,10)};save();renderAll();toast('Planner reset')}
 function exportBackup(){const blob=new Blob([JSON.stringify({version:3,exported:new Date().toISOString(),state},null,2)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='CA_Inter_Sep2027_Planner_Backup.json';a.click();URL.revokeObjectURL(a.href)}
 document.getElementById('restoreFile').onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{const o=JSON.parse(r.result);if(!o.state)throw Error();state=o.state;save();renderAll();toast('Backup restored')}catch{alert('Invalid planner backup file')}};r.readAsText(f)};
 function jumpToday(){const d=new Date().toISOString().slice(0,10);document.getElementById('datePick').value=d;renderDay()}
@@ -106,9 +106,9 @@ document.getElementById('personalCancel').onclick=closePersonal;personalModal.on
 personalForm.onsubmit=e=>{e.preventDefault();const value=Object.fromEntries(new FormData(personalForm));value.reminderEnabled=personalForm.elements.reminderEnabled.checked;if(personalEditingId){const i=state.customSlots.findIndex(x=>x.id===personalEditingId);if(i>=0)state.customSlots[i]={...state.customSlots[i],...value}}else state.customSlots.push({...value,id:personalId(),done:false,completedDates:{}});save();closePersonal();renderAll();toast('Personal slot saved')};
 function personalSlotHtml(x){const clock=[x.startTime,x.endTime].filter(Boolean).join('–')||'Any time';return `<div class="slot personal-slot ${x.done?'done':''}"><div class="time">${esc(clock)}<small>Personal study</small></div><div><div class="subject personal-type">${esc(x.type)}</div><div class="chapter">${esc(x.title)}${x.notes?`<br><small>${esc(x.notes)}</small>`:''}</div></div><div><input class="check" type="checkbox" data-personal-check="${esc(x.id)}" ${x.done?'checked':''} title="Mark personal slot complete"></div><div class="personal-actions"><button type="button" class="editBtn" data-personal-edit="${esc(x.id)}">✎ Edit</button><button type="button" class="editBtn" data-personal-delete="${esc(x.id)}">Delete</button></div></div>`}
 function renderDay(){const date=document.getElementById('datePick').value||state.selectedDate;state.selectedDate=date;const mode=document.getElementById('groupMode').value;const slots=slotsForDate(date,mode);const all=lecturesForDate(date,mode),personal=personalSlotsFor(date);document.getElementById('dayTitle').textContent=fmtDate(date);document.getElementById('dayBadge').innerHTML=`<span class="badge">${date<GSTSTART?'Phase 1 · Nov 2026–Mar 15':date<G2START?'GST bridge · Mar 16–17':'Group 2 active · from Mar 18'}</span>`;document.getElementById('dayMeta').textContent=all.length+' source lecture'+(all.length===1?'':'s')+' scheduled · '+personal.length+' personal slot'+(personal.length===1?'':'s');const root=document.getElementById('daySlots');root.innerHTML='<div class="personal-tools"><p>Add Revision, Backlog, Test, or any personal study slot—even if this is an empty day.</p><button type="button" id="addPersonal">+ Add personal slot</button></div>';
-slots.forEach(s=>{const xs=all.filter(x=>x.subject===s[2]);if(!xs.length)return;const div=document.createElement('div');div.className='slot';div.dataset.subject=s[2];const content=xs.map(x=>`<div class="lecture-item ${state.done[key(x.id)]?'done':''}"><div class="lecture"><div class="subject">${esc(x.subject)} <span class="badge ${group(x.subject)==='G2'?'g2':'g1'}">Lecture ${esc(x.lecture)}</span></div><div class="chapter">${esc(x.chapter)}</div></div></div>`).join('');div.innerHTML=`<div class="time">${s[0]}–${s[1]}<small>${group(s[2])==='G2'?'Group 2':'Group 1'}</small></div><div>${content}</div><div><input class="check" type="checkbox" ${xs.every(x=>state.done[key(x.id)])?'checked':''} title="Mark all lectures in this slot complete"></div><div><button class="editBtn">✎ Edit</button></div>`;div.querySelector('.check').onchange=()=>{xs.forEach(x=>state.done[key(x.id)]=div.querySelector('.check').checked);save();renderAll()};div.querySelector('.editBtn').onclick=()=>openEdit(xs[0].id);root.appendChild(div)});
+slots.forEach(s=>{const xs=all.filter(x=>x.subject===s[2]);xs.forEach(x=>{const div=document.createElement('div');div.className='slot';div.dataset.subject=x.subject;div.dataset.lectureId=x.id;const content=`<div class="lecture-item ${state.done[key(x.id)]?'done':''}"><div class="lecture"><div class="subject">${esc(x.subject)} <span class="badge ${group(x.subject)==='G2'?'g2':'g1'}">Lecture ${esc(x.lecture)}</span></div><div class="chapter">${esc(x.chapter)}</div></div></div>`;div.innerHTML=`<div class="time">${s[0]}–${s[1]}<small>${group(s[2])==='G2'?'Group 2':'Group 1'}</small></div><div>${content}</div><div><input class="check" type="checkbox" ${state.done[key(x.id)]?'checked':''} title="Mark lecture complete"></div><div><button class="editBtn">✎ Edit</button></div>`;const check=div.querySelector('.check');check.onchange=()=>{state.done[key(x.id)]=check.checked;save();renderAll()};div.querySelector('.editBtn').onclick=()=>openEdit(x.id);root.appendChild(div)})});
 if(personal.length){const label=document.createElement('div');label.className='section-label';label.textContent='Personal study slots';root.appendChild(label);personal.forEach(x=>{const holder=document.createElement('div');holder.innerHTML=personalSlotHtml(x);root.appendChild(holder.firstElementChild)})}if(mode==='auto'&&date>=G2START){const div=document.createElement('div');div.className='slot';div.innerHTML='<div class="time">16:15–18:00<small>Personal study</small></div><div><div class="lecture"><div class="subject">Revision / Questions</div><div class="chapter">Use this slot for questions, backlog, revision or self-study.</div></div></div><div></div><div></div>';root.appendChild(div)}document.getElementById('addPersonal').onclick=()=>openPersonal(date);root.querySelectorAll('[data-personal-check]').forEach(e=>e.onchange=()=>{const x=state.customSlots.find(s=>s.id===e.dataset.personalCheck);if(x){x.done=e.checked;save();renderAll()}});root.querySelectorAll('[data-personal-edit]').forEach(e=>e.onclick=()=>openPersonal(date,state.customSlots.find(s=>s.id===e.dataset.personalEdit)));root.querySelectorAll('[data-personal-delete]').forEach(e=>e.onclick=()=>{if(confirm('Delete this personal slot?')){state.customSlots=state.customSlots.filter(s=>s.id!==e.dataset.personalDelete);save();renderAll();toast('Personal slot deleted')}})}
-resetAll=function(){if(!confirm('Reset all completion marks, edits, personal slots and notes?'))return;state={done:{},edits:{},customSlots:[],notes:'',theme:'light',selectedDate:new Date().toISOString().slice(0,10)};save();renderAll();toast('Planner reset')};
+resetAll=function(){if(!confirm('Reset all completion marks, edits, personal slots and notes?'))return;state={done:{},edits:{},customSlots:[],manualBacklog:{},notes:'',theme:'light',selectedDate:new Date().toISOString().slice(0,10)};save();renderAll();toast('Planner reset')};
 /* The original picker was bound before this enhanced renderer existed. */
 document.getElementById('datePick').onchange=renderDay;
 document.getElementById('groupMode').onchange=renderDay;
@@ -136,9 +136,9 @@ const googleSignInBtn=document.getElementById('googleSignInBtn');
 const logoutBtn=document.getElementById('logoutBtn');
 function setStatus(message,isError=false){statusEl.textContent=message;statusEl.style.color=isError?'var(--danger)':''}
 function normaliseState(value){
-  const fallback={done:{},edits:{},reminderPrefs:{},customSlots:[],imports:null,notes:'',theme:'light',selectedDate:new Date().toISOString().slice(0,10)};
+  const fallback={done:{},edits:{},reminderPrefs:{},customSlots:[],imports:null,manualBacklog:{},notes:'',theme:'light',selectedDate:new Date().toISOString().slice(0,10)};
   if(!value||typeof value!=='object')return fallback;
-  return {...fallback,...value,done:value.done&&typeof value.done==='object'?value.done:{},edits:value.edits&&typeof value.edits==='object'?value.edits:{},reminderPrefs:value.reminderPrefs&&typeof value.reminderPrefs==='object'?value.reminderPrefs:{},customSlots:Array.isArray(value.customSlots)?value.customSlots:[],imports:value.imports&&typeof value.imports==='object'?value.imports:null,notes:typeof value.notes==='string'?value.notes:'',theme:value.theme==='dark'?'dark':'light',selectedDate:typeof value.selectedDate==='string'?value.selectedDate:fallback.selectedDate}
+  return {...fallback,...value,done:value.done&&typeof value.done==='object'?value.done:{},edits:value.edits&&typeof value.edits==='object'?value.edits:{},reminderPrefs:value.reminderPrefs&&typeof value.reminderPrefs==='object'?value.reminderPrefs:{},customSlots:Array.isArray(value.customSlots)?value.customSlots:[],imports:value.imports&&typeof value.imports==='object'?value.imports:null,manualBacklog:value.manualBacklog&&typeof value.manualBacklog==='object'&&!Array.isArray(value.manualBacklog)?value.manualBacklog:{},notes:typeof value.notes==='string'?value.notes:'',theme:value.theme==='dark'?'dark':'light',selectedDate:typeof value.selectedDate==='string'?value.selectedDate:fallback.selectedDate}
 }
 function snapshot(){return normaliseState(JSON.parse(JSON.stringify(state)))}
 function updateAuthUi(){
@@ -602,6 +602,7 @@ initialiseFirebase();
     const imp = ensure();
     imp.added = imp.added || [];
     imp.hidden = imp.hidden || [];
+    state.manualBacklog = state.manualBacklog || {};
     matches.forEach(source => {
       if (source.id < 100000) {
         if (!imp.hidden.includes(source.id)) imp.hidden.push(source.id);
@@ -610,6 +611,7 @@ initialiseFirebase();
       }
       delete state.done[key(source.id)];
       delete state.edits[key(source.id)];
+      delete state.manualBacklog[key(source.id)];
     });
     applyImports();
     save();
@@ -773,10 +775,15 @@ initialiseFirebase();
       bar.querySelector('#addLectureBtn').onclick = () => openAddLecture(date, '');
     }
     const slots = slotsForDate(date, 'auto');
-    [...root.querySelectorAll(':scope > .slot:not(.personal-slot)')].slice(0, slots.length).forEach((div, i) => {
+    const rows = [...root.querySelectorAll(':scope > .slot:not(.personal-slot)')], addedSubjects = new Set();
+    slots.forEach(slot => {
+      if (addedSubjects.has(slot[2])) return;
+      const div = rows.find(row => row.dataset.subject === slot[2]);
+      if (!div) return;
+      addedSubjects.add(slot[2]);
       const cell = div.lastElementChild; cell.classList.add('slot-actions');
       const b = document.createElement('button'); b.type = 'button'; b.className = 'editBtn'; b.textContent = '＋ Lecture'; b.title = 'Add a lecture to this slot';
-      b.onclick = () => openAddLecture(date, slots[i][2]); cell.appendChild(b);
+      b.onclick = () => openAddLecture(date, slot[2]); cell.appendChild(b);
     });
   }
   const _rd = renderDay;
@@ -853,7 +860,7 @@ renderDay = function () {
   const root = document.getElementById('daySlots');
   const rows = [...root.querySelectorAll(':scope > .slot')];
   rows.filter(row => !row.classList.contains('personal-slot') && row.dataset.subject).forEach(row => {
-    const editedTime = timeForLectureDate(row.dataset.subject, date);
+    const editedTime = state.edits[key(Number(row.dataset.lectureId))]?.time || '';
     if (editedTime) {
       const time = row.querySelector('.time');
       time.firstChild.textContent = editedTime;
@@ -907,25 +914,121 @@ body.dark .badge.late{background:#3b1212;color:#fca5a5}body.dark .badge.late.old
 body.dark .calcell.late{border-color:#7f1d1d}body.dark .tab-backlog:not(.active){border-color:#7f1d1d;color:#fca5a5}
 </style>
 <script>
-/* Backlog: every lecture dated before today that is not ticked complete */
+/* Manual review entries are separate from automatic overdue completion tracking. */
+const manualBacklogModal = document.createElement('div');
+manualBacklogModal.className = 'modal';
+manualBacklogModal.id = 'manualBacklogModal';
+manualBacklogModal.setAttribute('aria-hidden', 'true');
+manualBacklogModal.innerHTML = `<form class="modalCard" id="manualBacklogForm" role="dialog" aria-modal="true" aria-labelledby="manualBacklogTitle" style="max-height:90vh;overflow:auto"><h2 id="manualBacklogTitle">＋ Add lecture to Backlog</h2><p class="source-note">Choose an existing lecture. Completed lectures become separate review items and will not change overall lecture progress.</p><label>Subject<select id="manualBacklogSubject"></select></label><label>Search lectures<input id="manualBacklogSearch" type="search" placeholder="Search subject, lecture, chapter or date"></label><label>Lecture<select id="manualBacklogChoice" size="8" required></select></label><div id="manualBacklogHelp" class="source-note" aria-live="polite"></div><div class="modalActions"><button type="button" class="btn" id="manualBacklogCancel">Cancel</button><button type="submit" class="btn primary" id="manualBacklogConfirm" disabled>Add to Backlog</button></div></form>`;
+document.body.appendChild(manualBacklogModal);
+const manualBacklogForm = document.getElementById('manualBacklogForm');
+const manualBacklogSubject = document.getElementById('manualBacklogSubject');
+const manualBacklogSearch = document.getElementById('manualBacklogSearch');
+const manualBacklogChoice = document.getElementById('manualBacklogChoice');
+const manualBacklogConfirm = document.getElementById('manualBacklogConfirm');
+function renderManualBacklogChoices() {
+  const current = manualBacklogChoice.value, subject = manualBacklogSubject.value;
+  const query = manualBacklogSearch.value.trim().toLowerCase();
+  const manual = state.manualBacklog || {};
+  const matches = LECTURES.map(val).filter(item =>
+    (!subject || item.subject === subject) &&
+    (!query || `${item.date} ${item.subject} ${item.lecture} ${item.chapter || ''}`.toLowerCase().includes(query))
+  ).sort((a, b) => a.date.localeCompare(b.date) || a.subject.localeCompare(b.subject) || Number(a.lecture) - Number(b.lecture));
+  manualBacklogChoice.innerHTML = matches.length ? matches.map(item => {
+    const id = key(item.id), automatic = isBacklog(item), alreadyManual = !!manual[id];
+    const status = automatic ? ' · Already in automatic backlog' : alreadyManual ? ' · Already added' : state.done[id] ? ' · Completed review' : '';
+    return `<option value="${esc(id)}" ${automatic || alreadyManual ? 'disabled' : ''}>${esc(item.date)} · ${esc(item.subject)} · Lecture ${esc(item.lecture)}${item.chapter ? ` — ${esc(item.chapter)}` : ''}${status}</option>`;
+  }).join('') : '<option value="" disabled>No matching lectures</option>';
+  const options = [...manualBacklogChoice.options];
+  const selected = options.find(option => option.value === current && !option.disabled) || options.find(option => !option.disabled);
+  manualBacklogChoice.value = selected ? selected.value : '';
+  manualBacklogConfirm.disabled = !selected;
+  const available = options.filter(option => !option.disabled).length;
+  document.getElementById('manualBacklogHelp').textContent = matches.length
+    ? available ? `${available} lecture${available === 1 ? '' : 's'} available. Lectures already in the backlog cannot be added twice.` : 'All matching lectures are already in the backlog.'
+    : 'No lectures match these filters.';
+}
+function openManualBacklogPicker() {
+  manualBacklogSubject.innerHTML = '<option value="">All subjects</option>' + SUBJECTS.map(subject => `<option value="${esc(subject)}">${esc(subject)}</option>`).join('');
+  manualBacklogSearch.value = '';
+  renderManualBacklogChoices();
+  manualBacklogModal.classList.add('show');
+  manualBacklogModal.setAttribute('aria-hidden', 'false');
+  setTimeout(() => manualBacklogSearch.focus(), 0);
+}
+function closeManualBacklogPicker() {
+  manualBacklogModal.classList.remove('show');
+  manualBacklogModal.setAttribute('aria-hidden', 'true');
+}
+manualBacklogSubject.onchange = renderManualBacklogChoices;
+manualBacklogSearch.oninput = renderManualBacklogChoices;
+manualBacklogChoice.onchange = () => {
+  const option = manualBacklogChoice.selectedOptions[0];
+  manualBacklogConfirm.disabled = !option || option.disabled;
+};
+document.getElementById('blAddLecture').onclick = openManualBacklogPicker;
+document.getElementById('manualBacklogCancel').onclick = closeManualBacklogPicker;
+manualBacklogModal.onclick = event => { if (event.target === manualBacklogModal) closeManualBacklogPicker(); };
+manualBacklogForm.onsubmit = event => {
+  event.preventDefault();
+  const id = manualBacklogChoice.value, source = LECTURES.find(item => key(item.id) === id);
+  if (!source) { toast('Select an existing lecture first'); return; }
+  const lecture = val(source);
+  state.manualBacklog = state.manualBacklog || {};
+  if (isBacklog(lecture) || state.manualBacklog[id]) { toast('That lecture is already in the backlog'); renderManualBacklogChoices(); return; }
+  state.manualBacklog[id] = true;
+  save();
+  closeManualBacklogPicker();
+  renderAll();
+  toast('Lecture added as a manual review item');
+};
 function renderBacklog() {
   const body = document.getElementById('blBody'); if (!body) return;
-  const today = backlogToday(), all = LECTURES.map(val).filter(isBacklog);
-  const days = x => Math.round((Date.parse(today + 'T00:00:00Z') - Date.parse(x.date + 'T00:00:00Z')) / 864e5);
+  const today = backlogToday(), automatic = LECTURES.map(val).filter(isBacklog), automaticIds = new Set(automatic.map(item => key(item.id)));
+  const manual = state.manualBacklog || {};
+  const entries = automatic.map(lecture => ({lecture, manual:false})).concat(
+    LECTURES.map(val).filter(item => manual[key(item.id)] && !automaticIds.has(key(item.id))).map(lecture => ({lecture, manual:true}))
+  );
+  const days = item => Math.round((Date.parse(today + 'T00:00:00Z') - Date.parse(item.date + 'T00:00:00Z')) / 864e5);
   const badge = document.getElementById('backlogCount');
-  badge.textContent = all.length; badge.style.display = all.length ? 'inline-block' : 'none';
+  badge.textContent = entries.length; badge.style.display = entries.length ? 'inline-block' : 'none';
   const sub = document.getElementById('blSubject'), names = SUBJECTS.join('|');
   if (sub.dataset.names !== names) { const cur = sub.value; sub.innerHTML = '<option value="">All subjects</option>' + SUBJECTS.map(n => `<option>${esc(n)}</option>`).join(''); sub.dataset.names = names; sub.value = SUBJECTS.includes(cur) ? cur : ''; }
   const sort = document.getElementById('blSort').value;
-  const arr = (sub.value ? all.filter(x => x.subject === sub.value) : all.slice()).sort((a, b) =>
-    sort === 'new' ? b.date.localeCompare(a.date) || a.subject.localeCompare(b.subject)
-    : sort === 'subject' ? a.subject.localeCompare(b.subject) || a.date.localeCompare(b.date)
-    : a.date.localeCompare(b.date) || a.subject.localeCompare(b.subject));
-  const oldest = arr.length ? Math.max(...arr.map(days)) : 0;
-  document.getElementById('blSummary').textContent = arr.length ? `${arr.length} pending lecture${arr.length === 1 ? '' : 's'} · oldest is ${oldest} day${oldest === 1 ? '' : 's'} behind` : 'Nothing pending';
-  document.getElementById('blEmpty').classList.toggle('hidden', arr.length > 0);
-  body.innerHTML = arr.map(x => { const d = days(x); return `<tr><td><span class="badge late ${d >= 14 ? 'old' : ''}">${d} day${d === 1 ? '' : 's'} pending</span></td><td>${esc(x.date)}</td><td>${esc(x.subject)} <span class="badge ${group(x.subject) === 'G2' ? 'g2' : 'g1'}">${group(x.subject)}</span></td><td>${esc(x.lecture)}</td><td>${esc(x.chapter)}</td><td><input type="checkbox" data-bl-done="${x.id}" title="Mark complete"></td><td><button class="editBtn" data-bl-edit="${x.id}">✎ Edit</button></td></tr>`; }).join('');
-  body.querySelectorAll('[data-bl-done]').forEach(e => e.onchange = () => { state.done[e.dataset.blDone] = e.checked; save(); renderAll(); toast('Marked complete'); });
+  const arr = (sub.value ? entries.filter(entry => entry.lecture.subject === sub.value) : entries.slice()).sort((a, b) => {
+    const x = a.lecture, y = b.lecture;
+    return sort === 'new' ? y.date.localeCompare(x.date) || x.subject.localeCompare(y.subject)
+      : sort === 'subject' ? x.subject.localeCompare(y.subject) || x.date.localeCompare(y.date)
+      : x.date.localeCompare(y.date) || x.subject.localeCompare(y.subject);
+  });
+  const overdue = arr.filter(entry => !entry.manual).map(entry => entry.lecture), manualCount = arr.length - overdue.length;
+  const oldest = overdue.length ? Math.max(...overdue.map(days)) : 0;
+  document.getElementById('blSummary').textContent = !arr.length ? 'Nothing pending'
+    : manualCount ? `${arr.length} backlog item${arr.length === 1 ? '' : 's'} · ${manualCount} manual review${manualCount === 1 ? '' : ' items'}${overdue.length ? ` · ${overdue.length} overdue · oldest is ${oldest} day${oldest === 1 ? '' : 's'} behind` : ''}`
+    : `${arr.length} pending lecture${arr.length === 1 ? '' : 's'} · oldest is ${oldest} day${oldest === 1 ? '' : 's'} behind`;
+  const empty = document.getElementById('blEmpty');
+  empty.textContent = sub.value && entries.length ? 'No backlog entries for this subject.' : '🎉 No backlog — every lecture before today is complete.';
+  empty.classList.toggle('hidden', arr.length > 0);
+  body.innerHTML = arr.map(entry => {
+    const x = entry.lecture, id = key(x.id), d = days(x);
+    const pending = entry.manual ? '<span class="badge">Manual review</span>' : `<span class="badge late ${d >= 14 ? 'old' : ''}">${d} day${d === 1 ? '' : 's'} pending</span>`;
+    const check = entry.manual
+      ? `<input type="checkbox" data-bl-manual-done="${esc(id)}" title="Complete this review without changing lecture progress" aria-label="Complete manual review for ${esc(x.subject)} lecture ${esc(x.lecture)}">`
+      : `<input type="checkbox" data-bl-done="${esc(id)}" title="Mark complete" aria-label="Mark ${esc(x.subject)} lecture ${esc(x.lecture)} complete">`;
+    return `<tr><td>${pending}</td><td>${esc(x.date)}</td><td>${esc(x.subject)} <span class="badge ${group(x.subject) === 'G2' ? 'g2' : 'g1'}">${group(x.subject)}</span></td><td>${esc(x.lecture)}</td><td>${esc(x.chapter)}</td><td>${check}</td><td><button class="editBtn" data-bl-edit="${esc(id)}">✎ Edit</button></td></tr>`;
+  }).join('');
+  body.querySelectorAll('[data-bl-done]').forEach(e => e.onchange = () => {
+    const id = e.dataset.blDone;
+    state.done[id] = e.checked;
+    if (e.checked && state.manualBacklog) delete state.manualBacklog[id];
+    save(); renderAll(); toast('Marked complete');
+  });
+  body.querySelectorAll('[data-bl-manual-done]').forEach(e => e.onchange = () => {
+    const id = e.dataset.blManualDone;
+    if (!state.manualBacklog || !state.manualBacklog[id]) return;
+    delete state.manualBacklog[id];
+    save(); renderAll(); toast('Manual review completed');
+  });
   body.querySelectorAll('[data-bl-edit]').forEach(e => e.onclick = () => openEdit(Number(e.dataset.blEdit)));
 }
 document.getElementById('blSubject').onchange = renderBacklog;
