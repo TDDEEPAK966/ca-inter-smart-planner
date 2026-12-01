@@ -26,7 +26,7 @@
   </div>
   <p>Planner based on the PW lecture planner of all subjects. Edit if any lecture on another day.</p>
 <div class="stats"><div class="stat"><b id="total">627</b><span>source lectures</span></div><div class="stat"><b id="done">0</b><span>completed</span></div><div class="stat"><b id="pct">0%</b><span>overall progress</span></div><div class="stat"><b id="todayCount">0</b><span>today's lectures</span></div><div class="stat"><b id="streak">0</b><span>completion streak</span></div></div></header>
-<div class="toolbar"><div class="actions"><button class="btn primary" id="themeBtn">🌙 Dark</button><button class="btn" onclick="window.print()">🖨 Print / PDF</button><button class="btn" onclick="exportBackup()">⬇ Backup</button><button class="btn" id="reminderBtn" type="button">🔔 Sign in for reminders</button><button class="btn" id="reminderSettingsBtn" type="button" onclick="openReminderSettings()">⚙ Reminder settings</button><label class="btn" for="restoreFile">⬆ Restore</label><input id="restoreFile" type="file" accept="application/json" class="hidden"><button class="btn danger" onclick="resetAll()">↺ Reset progress</button><div class="auth-area" id="authArea"><span class="sync-status" id="syncStatus" role="status">Local-only mode</span><span class="auth-user hidden" id="authUser"></span><button class="btn google-signin" id="googleSignInBtn" type="button">Sign in with Google</button><button class="btn hidden" id="logoutBtn" type="button">Log out</button></div></div></div>
+<div class="toolbar"><div class="actions"><button class="btn primary" id="themeBtn">🌙 Dark</button><button class="btn" onclick="window.print()">🖨 Print / PDF</button><button class="btn" onclick="exportBackup()">⬇ Backup</button><button class="btn" id="reminderSettingsBtn" type="button" onclick="openReminderSettings()">⚙ Reminder settings</button><label class="btn" for="restoreFile">⬆ Restore</label><input id="restoreFile" type="file" accept="application/json" class="hidden"><button class="btn danger" onclick="resetAll()">↺ Reset progress</button><div class="auth-area" id="authArea"><span class="sync-status" id="syncStatus" role="status">Local-only mode</span><span class="auth-user hidden" id="authUser"></span><button class="btn google-signin" id="googleSignInBtn" type="button">Sign in with Google</button><button class="btn hidden" id="logoutBtn" type="button">Log out</button></div></div></div>
 <nav class="tabs"><button class="tab tab-backlog" data-tab="backlog">🔴 Backlog <span class="badge late" id="backlogCount" style="display:none">0</span></button><button class="tab active" data-tab="day">📅 Day Planner</button><button class="tab" data-tab="calendar">🗓 Calendar</button><button class="tab" data-tab="all">📚 All Lectures</button><button class="tab" data-tab="subjects">📊 Subjects</button><button class="tab" data-tab="notes">📝 Notes</button></nav>
 <section id="backlogView" class="hidden"><div class="panel"><div class="bl-head"><div><h2 style="margin:0">🔴 Backlog</h2><div class="bl-sum" id="blSummary"></div></div><div class="filters" style="margin:0"><select id="blSubject"></select><select id="blSort"><option value="old">Oldest first</option><option value="new">Newest first</option><option value="subject">By subject</option></select></div></div><div class="tableWrap"><table class="schedule"><thead><tr><th>Pending</th><th>Date</th><th>Subject</th><th>Lecture</th><th>Chapter / Topic</th><th>Done</th><th>Edit</th></tr></thead><tbody id="blBody"></tbody></table></div><div id="blEmpty" class="bl-empty hidden">🎉 No backlog — every lecture before today is complete.</div></div></section>
 <section id="dayView"><div class="panel"><div class="filters"><input id="datePick" type="date"><select id="groupMode"><option value="auto">Automatic group</option><option value="g1">Group 1</option><option value="g2">Group 2</option><option value="combined">Both groups</option></select><button class="btn" onclick="jumpToday()">Today</button></div><div class="day-head"><div><h2 id="dayTitle"></h2><div id="dayMeta" class="source-note"></div></div><div id="dayBadge"></div></div><div id="daySlots"></div><div class="source-note">The daily slots are mapped by the actual start dates in the supplied PDFs: Cost & Management Accounting begins in November 2026; GST begins 16 March 2027; Audit and FM/SM begin 18 March 2027. Multiple source lectures on the same date remain together in their subject slot.</div></div></section>
@@ -71,7 +71,7 @@ function renderDay(){const date=document.getElementById('datePick').value||state
 function renderDashboard(){const done=Object.values(state.done).filter(Boolean).length,p=Math.round(done/LECTURES.length*100);document.getElementById('total').textContent=LECTURES.length;document.getElementById('done').textContent=done;document.getElementById('pct').textContent=p+'%';const today=new Date().toISOString().slice(0,10),tc=lecturesForDate(today,'auto').length;document.getElementById('todayCount').textContent=tc;document.getElementById('streak').textContent=calcStreak();}
 function calcStreak(){let d=new Date();d.setHours(0,0,0,0);let n=0;for(;;){const s=d.toISOString().slice(0,10),xs=lecturesForDate(s,'auto');if(!xs.length)break;if(xs.every(x=>state.done[key(x.id)])){n++;d.setDate(d.getDate()-1)}else break}return n}
 function renderCalendar(){const month=document.getElementById('monthPick').value||'2027-03',mode=document.getElementById('calMode').value;const [y,m]=month.split('-').map(Number),first=new Date(y,m-1,1),start=(first.getDay()+6)%7,last=new Date(y,m,0).getDate(),el=document.getElementById('calendar');el.innerHTML=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].map(x=>`<div class="calhead">${x}</div>`).join('');for(let i=0;i<start;i++)el.innerHTML+='<div></div>';for(let n=1;n<=last;n++){const d=dateFromOffset(y,m,n),xs=mode==='all'?LECTURES.map(val).filter(x=>x.date===d):lecturesForDate(d,mode),c=document.createElement('div');c.className='calcell'+(d===new Date().toISOString().slice(0,10)?' today':'')+(xs.some(isBacklog)?' late':'');c.innerHTML=`<div class="num">${n}</div><div>${xs.slice(0,7).map(x=>`<span class="dot ${group(x.subject)==='G2'?'g2':''}${isBacklog(x)?' late':''}"></span>`).join('')}${xs.length>7?` +${xs.length-7}`:''}</div>${xs.length?`<div style="font-size:10px;color:var(--muted);margin-top:4px">${xs.length} lecture${xs.length===1?'':'s'}${xs.filter(isBacklog).length?` · <b style="color:#dc2626">${xs.filter(isBacklog).length} pending</b>`:''}</div>`:''}`;c.onclick=()=>{document.getElementById('datePick').value=d;document.getElementById('groupMode').value=mode==='all'?'combined':mode;document.querySelector('[data-tab="day"]').click();renderDay()};el.appendChild(c)}}
-function renderSubjects(){const el=document.getElementById('subjectGrid');el.innerHTML='';SUBJECTS.forEach(s=>{const xs=LECTURES.filter(x=>x.subject===s),done=xs.filter(x=>state.done[key(x.id)]).length,p=xs.length?Math.round(done/xs.length*100):0,g=group(s),c=document.createElement('div');c.className='panel subject-card';c.innerHTML=`<h3>${esc(s)} <span class="badge ${g==='G2'?'g2':'g1'}">${g}</span></h3><div>${done}/${xs.length} completed · ${p}%</div><div class="bar"><i style="width:${p}%"></i></div>`;el.appendChild(c)})}
+function renderSubjects(){const el=document.getElementById('subjectGrid');el.innerHTML='';SUBJECTS.forEach(s=>{const xs=LECTURES.map(val).filter(x=>x.subject===s),done=xs.filter(x=>state.done[key(x.id)]).length,p=xs.length?Math.round(done/xs.length*100):0,g=group(s),c=document.createElement('div');c.className='panel subject-card';c.innerHTML=`<div style="display:flex;align-items:center;justify-content:space-between;gap:8px"><h3>${esc(s)} <span class="badge ${g==='G2'?'g2':'g1'}">${g}</span></h3><button type="button" class="btn danger" style="font-size:11px;padding:6px 8px;white-space:nowrap" aria-label="Delete all lectures for ${esc(s)}" ${xs.length?'':'disabled'}>Delete all</button></div><div>${done}/${xs.length} completed · ${p}%</div><div class="bar"><i style="width:${p}%"></i></div>`;c.querySelector('button').onclick=()=>window.deleteSubjectLectures(s);el.appendChild(c)})}
 function renderAllTable(){const q=document.getElementById('search').value.trim().toLowerCase(),mode=document.getElementById('allMode').value,comp=document.getElementById('completion').value;const arr=LECTURES.map(val).filter(x=>{const g=group(x.subject),okm=mode==='all'||g===mode,okc=comp==='all'||(comp==='done'&&state.done[key(x.id)])||(comp==='pending'&&!state.done[key(x.id)]),okq=!q||(x.subject+' '+x.chapter+' '+x.lecture).toLowerCase().includes(q);return okm&&okc&&okq});document.getElementById('allBody').innerHTML=arr.map(x=>`<tr class="${state.done[key(x.id)]?'done-row':''}"><td>${esc(x.date)}</td><td><span class="badge ${group(x.subject)==='G2'?'g2':'g1'}">${group(x.subject)}</span></td><td>${esc(x.subject)}</td><td>${esc(x.lecture)}</td><td>${esc(x.chapter)}</td><td><input type="checkbox" ${state.done[key(x.id)]?'checked':''} data-id="${x.id}"></td><td><button class="editBtn" data-edit="${x.id}">✎ Edit</button></td></tr>`).join('');document.querySelectorAll('#allBody input[data-id]').forEach(e=>e.onchange=()=>{state.done[e.dataset.id]=e.checked;save();renderAll()});document.querySelectorAll('#allBody [data-edit]').forEach(e=>e.onclick=()=>openEdit(Number(e.dataset.edit)))}
 function openEdit(id){const x=LECTURES.find(a=>a.id===id);if(!x)return;editingId=id;const v=val(x),edit=state.edits[key(id)]||{};document.getElementById('eDate').value=v.date;document.getElementById('eLecture').value=v.lecture;document.getElementById('eSubject').innerHTML=SUBJECTS.map(s=>`<option>${esc(s)}</option>`).join('');document.getElementById('eSubject').value=v.subject;document.getElementById('eChapter').value=v.chapter;document.getElementById('eTime').value=edit.time||slotTime(v.subject,group(v.subject));document.getElementById('eTimeApply').value='only';document.getElementById('eReminder').checked=getSlotReminderEnabled(v.date,v.subject);document.getElementById('editModal').classList.add('show')}
 function formatLectureDate(date){return new Date(date+'T00:00:00Z').toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric',timeZone:'UTC'})}
@@ -133,7 +133,7 @@ let firebaseSaveTimer=null,firebaseLoading=false,reminderSettings={enabled:false
 let messagingRegistration=null,foregroundPushHandlerRegistered=false;
 const statusEl=document.getElementById('syncStatus'),userEl=document.getElementById('authUser');
 const googleSignInBtn=document.getElementById('googleSignInBtn');
-const logoutBtn=document.getElementById('logoutBtn'),reminderBtn=document.getElementById('reminderBtn');
+const logoutBtn=document.getElementById('logoutBtn');
 function setStatus(message,isError=false){statusEl.textContent=message;statusEl.style.color=isError?'var(--danger)':''}
 function normaliseState(value){
   const fallback={done:{},edits:{},reminderPrefs:{},customSlots:[],imports:null,notes:'',theme:'light',selectedDate:new Date().toISOString().slice(0,10)};
@@ -146,9 +146,7 @@ function updateAuthUi(){
   googleSignInBtn.classList.toggle('hidden',signedIn);
   logoutBtn.classList.toggle('hidden',!signedIn);userEl.classList.toggle('hidden',!signedIn);
   userEl.textContent=signedIn?(firebaseUser.email||'Signed in'):'';
-  updateReminderButton()
 }
-function updateReminderButton(){reminderBtn.textContent=!firebaseUser?'🔔 Sign in for reminders':reminderSettings.enabled?'🔔 Reminders on — pause':'🔔 Enable reminders'}
 function slotReminderKey(date,subject){return `${date}|${String(subject).trim().toLowerCase()}`}
 function getSlotReminderEnabled(date,subject){return state.reminderPrefs?.[slotReminderKey(date,subject)]!==false}
 function reminderEventId(value){return String(value).replace(/[^A-Za-z0-9_-]/g,'_').slice(0,120)}
@@ -329,7 +327,7 @@ async function toggleReminders(){
   if(!/^https?:$/.test(location.protocol)){setStatus('Push reminders require the app to be hosted on HTTPS (or localhost).',true);return}
   if(reminderSettings.enabled){
     reminderSettings.enabled=false;clearInterval(foregroundReminderTimer);
-    try{await firebaseDb.ref(`${REMINDER_PATH}/${firebaseUser.uid}`).update({enabled:false});updateReminderButton();setStatus('Reminders paused')}catch(error){reminderSettings.enabled=true;updateReminderButton();setStatus('Could not pause reminders: '+error.message,true)}
+    try{await firebaseDb.ref(`${REMINDER_PATH}/${firebaseUser.uid}`).update({enabled:false});setStatus('Reminders paused')}catch(error){reminderSettings.enabled=true;setStatus('Could not pause reminders: '+error.message,true)}
     return
   }
   if(typeof Notification==='undefined'){setStatus('This browser does not support notifications.',true);return}
@@ -337,10 +335,10 @@ async function toggleReminders(){
     const permission=Notification.permission==='granted'?'granted':await Notification.requestPermission();
     if(permission!=='granted'){setStatus(permission==='denied'?'Notifications are blocked in browser settings.':'Notification permission was not granted.',true);return}
     if(!firebaseMessaging)throw Error('Firebase push messaging is unavailable in this browser.');
-    reminderSettings.enabled=true;updateReminderButton();
+    reminderSettings.enabled=true;
     await registerPushToken(false);await syncReminderSchedule(true);startForegroundReminders();
     setStatus('Reminders enabled · lecture, personal-slot and backlog alerts work even when the planner is closed')
-  }catch(error){reminderSettings.enabled=false;updateReminderButton();setStatus('Could not enable reminders: '+error.message,true)}
+  }catch(error){reminderSettings.enabled=false;setStatus('Could not enable reminders: '+error.message,true)}
 }
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')localReminderTick()});
 window.addEventListener('focus',localReminderTick);
@@ -402,7 +400,6 @@ save=function(){saveLocal();scheduleFirebaseSave()};
 async function loadReminderSettings(user){
   const snapshot=await firebaseDb.ref(`${REMINDER_PATH}/${user.uid}`).once('value'),value=snapshot.val()||{};
   reminderSettings={enabled:value.enabled===true,tokens:value.tokens||{},backlog:{enabled:value.backlog?.enabled!==false,time:value.backlog?.time||'20:00'}};
-  updateReminderButton();
   if(reminderSettings.enabled&&typeof Notification!=='undefined'&&Notification.permission==='granted'){
     try{
       await registerPushToken(false);await syncReminderSchedule();startForegroundReminders()
@@ -445,10 +442,10 @@ async function initialiseFirebase(){
     await firebaseAuth.setPersistence(firebase.auth.Auth.Persistence.LOCAL);
     googleProvider=new firebase.auth.GoogleAuthProvider();
     googleProvider.setCustomParameters({prompt:'select_account'});
-    googleSignInBtn.onclick=signInWithGoogle;logoutBtn.onclick=signOut;reminderBtn.onclick=toggleReminders;
+    googleSignInBtn.onclick=signInWithGoogle;logoutBtn.onclick=signOut;
     firebaseAuth.onAuthStateChanged(async user=>{
       firebaseUser=user;updateAuthUi();
-      if(!user){reminderSettings={enabled:false};clearInterval(foregroundReminderTimer);updateReminderButton();setStatus('Local-only mode · sign in to sync and enable push reminders');return}
+      if(!user){reminderSettings={enabled:false};clearInterval(foregroundReminderTimer);setStatus('Local-only mode · sign in to sync and enable push reminders');return}
       await loadFirebaseFor(user)
     })
   }catch(error){setStatus('Firebase setup failed: '+error.message,true)}
@@ -597,6 +594,28 @@ initialiseFirebase();
   /* ---- 5. Build lecture records from the chosen mapping ---- */
   const S = {};
   const norm = s => String(s || '').toLowerCase().replace(/\s+/g, ' ').trim();
+  window.deleteSubjectLectures = function (subject) {
+    const matches = LECTURES.filter(source => norm(val(source).subject) === norm(subject));
+    if (!matches.length) return;
+    const prompt = `Delete all ${matches.length} existing lecture${matches.length === 1 ? '' : 's'} for "${subject}"? This also removes their completion marks and lecture edits.`;
+    if (!confirm(prompt)) return;
+    const imp = ensure();
+    imp.added = imp.added || [];
+    imp.hidden = imp.hidden || [];
+    matches.forEach(source => {
+      if (source.id < 100000) {
+        if (!imp.hidden.includes(source.id)) imp.hidden.push(source.id);
+      } else {
+        imp.added = imp.added.filter(lecture => lecture.id !== source.id);
+      }
+      delete state.done[key(source.id)];
+      delete state.edits[key(source.id)];
+    });
+    applyImports();
+    save();
+    renderAll();
+    toast(`Deleted ${matches.length} ${subject} lecture${matches.length === 1 ? '' : 's'}`);
+  };
   function compute() {
     const a = S.an, g = S.map, out = [], last = {s: '', g: '', d: null}, auto = {}; if (!a) return [];
     a.data.forEach(r => {
